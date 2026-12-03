@@ -710,4 +710,308 @@ if (manualCoordinates[p.name]) {
 }document.getElementById('status').textContent=`Mappa pronta · ${done} posizioni individuate${failed?` · ${failed} da verificare`:''}`;if(markers.length){let group=L.featureGroup(markers);map.fitBounds(group.getBounds().pad(.08),{maxZoom:4})}})();
 // Load the matching encyclopedia photo and short description when a pin is opened.
 map.on('popupopen',async e=>{let p=places.find(x=>x.marker===e.popup._source);if(!p||p.info||p.loading)return;p.loading=true;p.info=await wikiInfo(p);e.popup.setContent(popup(p))});
+</script><div id="photoManager" class="photo-manager" style="display:none">
+  <div class="photo-manager-header">
+    <h2>Gestione fotografie</h2>
+    <button onclick="closePhotoManager()">Chiudi</button>
+  </div>
+
+  <div class="photo-manager-controls">
+    <input id="photoSearch" type="text" placeholder="Cerca una destinazione...">
+    <select id="photoPlace"></select>
+    <button onclick="searchPhotos()">Cerca fotografie</button>
+  </div>
+
+  <div id="photoResults" class="photo-results"></div>
+
+  <div class="photo-manager-footer">
+    <button onclick="exportPhotos()">Esporta fotografie selezionate</button>
+  </div>
+</div>Perfetto, frè. Ora aggiungiamo il motore della selezione: cercherà fotografie per ogni destinazione su Wikimedia Commons e ti permetterà di scegliere quella che preferisci.
+
+Subito sotto il blocco HTML che hai appena incollato, ma sempre prima di </body>, incolla questo:
+
+<style>
+.photo-manager{
+  position:fixed;inset:0;z-index:9999;background:#101114;color:white;
+  padding:22px;overflow-y:auto;font-family:inherit
+}
+.photo-manager-header,.photo-manager-controls,.photo-manager-footer{
+  display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:18px
+}
+.photo-manager-header{justify-content:space-between}
+.photo-manager h2{margin:0}
+.photo-manager input,.photo-manager select,.photo-manager button{
+  padding:11px;border-radius:9px;border:1px solid #444;
+  background:#24262b;color:white;font:inherit
+}
+.photo-manager button{cursor:pointer}
+.photo-results{
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:14px
+}
+.photo-option{
+  background:#24262b;border:2px solid transparent;border-radius:12px;
+  overflow:hidden;cursor:pointer
+}
+.photo-option img{width:100%;height:145px;object-fit:cover;display:block}
+.photo-option p{padding:9px;margin:0;font-size:12px;overflow-wrap:anywhere}
+.photo-option.selected{border-color:#d6ad45}
+#photoExport{width:100%;min-height:130px;margin-top:12px;background:#17191d;color:white}
+</style>
+<script>
+const photoChoices = {};
+function openPhotoManager(){
+  const panel=document.getElementById('photoManager');
+  const select=document.getElementById('photoPlace');
+  panel.style.display='block';
+  if(!select.options.length){
+    places.forEach((p,i)=>{
+      const option=document.createElement('option');
+      option.value=i;
+      option.textContent=p.name+' — '+p.country;
+      select.appendChild(option);
+    });
+  }
+  const saved=JSON.parse(localStorage.getItem('bucket-curated-images-v1')||'{}');
+  Object.assign(photoChoices,saved);
+}
+function closePhotoManager(){
+  document.getElementById('photoManager').style.display='none';
+}
+async function searchPhotos(){
+  const index=Number(document.getElementById('photoPlace').value);
+  const place=places[index];
+  const results=document.getElementById('photoResults');
+  results.innerHTML='<p>Ricerca delle fotografie in corso...</p>';
+  try{
+    const query=encodeURIComponent(
+      place.name+' '+place.country+' landmark landscape'
+    );
+    const url='https://commons.wikimedia.org/w/api.php?action=query'
+      +'&generator=search&gsrsearch='+query
+      +'&gsrnamespace=6&gsrlimit=24'
+      +'&prop=imageinfo&iiprop=url|size&iiurlwidth=700'
+      +'&format=json&origin=*';
+    const response=await fetch(url);
+    const data=await response.json();
+    const pages=Object.values(data.query?.pages||{});
+    const excluded=/map|logo|portrait|selfie|person|people|crowd|close.?up|diagram|flag|icon|satellite|aerial/i;
+    const photos=pages.filter(page=>{
+      const info=page.imageinfo?.[0];
+      return info?.thumburl
+        && info.width>=700
+        && info.height>=400
+        && !excluded.test(page.title)
+        && /\.(jpg|jpeg|png|webp)$/i.test(page.title);
+    });
+    results.innerHTML='';
+    if(!photos.length){
+      results.innerHTML='<p>Nessuna fotografia trovata. Prova di nuovo.</p>';
+      return;
+    }
+    photos.forEach(page=>{
+      const info=page.imageinfo[0];
+      const card=document.createElement('div');
+      card.className='photo-option';
+      const img=document.createElement('img');
+      img.src=info.thumburl;
+      img.alt=page.title;
+      const label=document.createElement('p');
+      label.textContent=page.title.replace('File:','');
+      card.append(img,label);
+      card.onclick=()=>{
+        photoChoices[place.name]=info.thumburl;
+        place.image=info.thumburl;
+        place.info=null;
+        localStorage.setItem(
+          'bucket-curated-images-v1',
+          JSON.stringify(photoChoices)
+        );
+        document.querySelectorAll('.photo-option')
+          .forEach(el=>el.classList.remove('selected'));
+        card.classList.add('selected');
+        label.textContent='Selezionata · '+page.title.replace('File:','');
+      };
+      results.appendChild(card);
+    });
+  }catch(error){
+    results.innerHTML='<p>Errore nella ricerca. Riprova.</p>';
+  }
+}
+function exportPhotos(){
+  const output=document.getElementById('photoExport');
+  output.value='const curatedImages = '+JSON.stringify(photoChoices,null,2)+';';
+  output.style.display='block';
+  output.select();
+  try{
+    document.execCommand('copy');
+    alert('Codice generato e copiato. Conserva il testo.');
+  }catch(e){
+    alert('Seleziona e copia il codice nel riquadro.');
+  }
+}
+</script>
+
+<div id="photoManager" class="photo-manager" style="display:none">
+  <div class="photo-manager-header">
+    <h2>Gestione fotografie</h2>
+    <button onclick="closePhotoManager()">Chiudi</button>
+  </div>
+
+  <div class="photo-manager-controls">
+    <input id="photoSearch" type="text" placeholder="Cerca una destinazione...">
+    <select id="photoPlace"></select>
+    <button onclick="searchPhotos()">Cerca fotografie</button>
+  </div>
+
+  <div id="photoResults" class="photo-results"></div>
+
+  <div class="photo-manager-footer">
+    <button onclick="exportPhotos()">Esporta fotografie selezionate</button>
+  </div>
+</div><style>
+.photo-manager{
+  position:fixed;inset:0;z-index:9999;background:#101114;color:white;
+  padding:22px;overflow-y:auto;font-family:inherit
+}
+.photo-manager-header,.photo-manager-controls,.photo-manager-footer{
+  display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:18px
+}
+.photo-manager-header{justify-content:space-between}
+.photo-manager h2{margin:0}
+.photo-manager input,.photo-manager select,.photo-manager button{
+  padding:11px;border-radius:9px;border:1px solid #444;
+  background:#24262b;color:white;font:inherit
+}
+.photo-manager button{cursor:pointer}
+.photo-results{
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:14px
+}
+.photo-option{
+  background:#24262b;border:2px solid transparent;border-radius:12px;
+  overflow:hidden;cursor:pointer
+}
+.photo-option img{width:100%;height:145px;object-fit:cover;display:block}
+.photo-option p{padding:9px;margin:0;font-size:12px;overflow-wrap:anywhere}
+.photo-option.selected{border-color:#d6ad45}
+#photoExport{width:100%;min-height:130px;margin-top:12px;background:#17191d;color:white}
+</style>
+
+<script>
+const photoChoices = {};
+
+function openPhotoManager(){
+  const panel=document.getElementById('photoManager');
+  const select=document.getElementById('photoPlace');
+  panel.style.display='block';
+
+  if(!select.options.length){
+    places.forEach((p,i)=>{
+      const option=document.createElement('option');
+      option.value=i;
+      option.textContent=p.name+' — '+p.country;
+      select.appendChild(option);
+    });
+  }
+
+  const saved=JSON.parse(localStorage.getItem('bucket-curated-images-v1')||'{}');
+  Object.assign(photoChoices,saved);
+}
+
+function closePhotoManager(){
+  document.getElementById('photoManager').style.display='none';
+}
+
+async function searchPhotos(){
+  const index=Number(document.getElementById('photoPlace').value);
+  const place=places[index];
+  const results=document.getElementById('photoResults');
+
+  results.innerHTML='<p>Ricerca delle fotografie in corso...</p>';
+
+  try{
+    const query=encodeURIComponent(
+      place.name+' '+place.country+' landmark landscape'
+    );
+
+    const url='https://commons.wikimedia.org/w/api.php?action=query'
+      +'&generator=search&gsrsearch='+query
+      +'&gsrnamespace=6&gsrlimit=24'
+      +'&prop=imageinfo&iiprop=url|size&iiurlwidth=700'
+      +'&format=json&origin=*';
+
+    const response=await fetch(url);
+    const data=await response.json();
+    const pages=Object.values(data.query?.pages||{});
+
+    const excluded=/map|logo|portrait|selfie|person|people|crowd|close.?up|diagram|flag|icon|satellite|aerial/i;
+
+    const photos=pages.filter(page=>{
+      const info=page.imageinfo?.[0];
+      return info?.thumburl
+        && info.width>=700
+        && info.height>=400
+        && !excluded.test(page.title)
+        && /\.(jpg|jpeg|png|webp)$/i.test(page.title);
+    });
+
+    results.innerHTML='';
+
+    if(!photos.length){
+      results.innerHTML='<p>Nessuna fotografia trovata. Prova di nuovo.</p>';
+      return;
+    }
+
+    photos.forEach(page=>{
+      const info=page.imageinfo[0];
+      const card=document.createElement('div');
+      card.className='photo-option';
+
+      const img=document.createElement('img');
+      img.src=info.thumburl;
+      img.alt=page.title;
+
+      const label=document.createElement('p');
+      label.textContent=page.title.replace('File:','');
+
+      card.append(img,label);
+
+      card.onclick=()=>{
+        photoChoices[place.name]=info.thumburl;
+        place.image=info.thumburl;
+        place.info=null;
+
+        localStorage.setItem(
+          'bucket-curated-images-v1',
+          JSON.stringify(photoChoices)
+        );
+
+        document.querySelectorAll('.photo-option')
+          .forEach(el=>el.classList.remove('selected'));
+
+        card.classList.add('selected');
+        label.textContent='Selezionata · '+page.title.replace('File:','');
+      };
+
+      results.appendChild(card);
+    });
+
+  }catch(error){
+    results.innerHTML='<p>Errore nella ricerca. Riprova.</p>';
+  }
+}
+
+function exportPhotos(){
+  const output=document.getElementById('photoExport');
+  output.value='const curatedImages = '+JSON.stringify(photoChoices,null,2)+';';
+  output.style.display='block';
+  output.select();
+
+  try{
+    document.execCommand('copy');
+    alert('Codice generato e copiato. Conserva il testo.');
+  }catch(e){
+    alert('Seleziona e copia il codice nel riquadro.');
+  }
+}
 </script></body></html>
