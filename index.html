@@ -413,38 +413,64 @@ let missingPlaces=[];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function icon(cat){return L.divIcon({className:'',html:`<div style="width:13px;height:13px;border:2px solid white;border-radius:50%;background:${colors[cat]};box-shadow:0 1px 5px #0008"></div>`,iconSize:[13,13],iconAnchor:[6,6]})}
 function wikiTitle(name){return name.replaceAll(' ','_')}
+
 async function wikiInfo(p){
   let title=wikiTitle(p.name);
-  let img='';
+  let img=p.image||'';
   let desc='';
   let url='';
 
-  try{
-    let q=encodeURIComponent(p.name+' '+p.country);
-    let r=await fetch(
-      'https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch='+q+'&gsrnamespace=6&gsrlimit=10&prop=imageinfo&iiprop=url&iiurlwidth=1200&format=json&origin=*'
-    );
-    let j=await r.json();
+  // Ricerca fotografica più mirata
+  if(!img){
+    try{
+      const terms=[
+        p.name+' '+p.country+' panoramic view',
+        p.name+' '+p.country+' landmark landscape',
+        p.name+' '+p.country+' monument exterior'
+      ];
 
-    let pages=Object.values(j.query?.pages||{});
-    let image=pages.find(x=>
-      x.imageinfo?.[0]?.thumburl &&
-      /\.(jpg|jpeg|png|webp)/i.test(x.title)
-    );
+      for(const term of terms){
+        let q=encodeURIComponent(term);
 
-    if(image) img=image.imageinfo[0].thumburl;
-  }catch(e){}
+        let r=await fetch(
+          'https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch='+q+'&gsrnamespace=6&gsrlimit=30&prop=imageinfo&iiprop=url|size&iiurlwidth=1400&format=json&origin=*'
+        );
 
+        let j=await r.json();
+        let pages=Object.values(j.query?.pages||{});
+
+        const excluded=/satellite|aerial|map|logo|portrait|selfie|person|people|crowd|close.?up|detail|diagram|flag|icon/i;
+
+        let candidates=pages.filter(x=>{
+          let info=x.imageinfo?.[0];
+          if(!info?.thumburl) return false;
+          if(excluded.test(x.title)) return false;
+          if(info.width<900 || info.height<500) return false;
+          return /\.(jpg|jpeg|png|webp)/i.test(x.title);
+        });
+
+        if(candidates.length){
+          img=candidates[0].imageinfo[0].thumburl;
+          break;
+        }
+      }
+    }catch(e){}
+  }
+
+  // Descrizione e collegamento Wikipedia
   try{
     let r=await fetch(
       'https://it.wikipedia.org/api/rest_v1/page/summary/'+encodeURIComponent(title)
     );
+
     if(!r.ok) throw 0;
+
     let j=await r.json();
     if(j.type==='disambiguation') throw 0;
 
     desc=j.extract||'';
     url=j.content_urls?.desktop?.page||'';
+
     if(!img) img=j.thumbnail?.source||j.originalimage?.source||'';
 
   }catch(e){
@@ -452,12 +478,12 @@ async function wikiInfo(p){
       let r=await fetch(
         'https://en.wikipedia.org/api/rest_v1/page/summary/'+encodeURIComponent(title)
       );
-      let j=await r.json();
 
+      let j=await r.json();
       desc=j.extract||'';
       url=j.content_urls?.desktop?.page||'';
-      if(!img) img=j.thumbnail?.source||'';
 
+      if(!img) img=j.thumbnail?.source||'';
     }catch(e){}
   }
 
@@ -466,6 +492,8 @@ async function wikiInfo(p){
     desc:desc||'Scheda informativa non ancora disponibile.',
     url
   };
+}
+
 }
 function countryFlags(country){
   const codes={
