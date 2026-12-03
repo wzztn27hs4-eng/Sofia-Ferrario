@@ -112,7 +112,20 @@ async function geocode(p) {
 (async()=>{let done=0,failed=0;for(let p of places){let ok=await geocode(p);if(ok){done++;let m=L.marker([p.lat,p.lon],{icon:icon(p.category)}).addTo(map);p.marker=m;m.bindPopup(()=>popup(p),{maxWidth:250});markers.push(m)}else {
   failed++;
   missingPlaces.push(p.name + ' — ' + p.country);
-}document.getElementById('status').textContent=`Localizzazione destinazioni: ${done+failed}/${places.length} · individuate ${done}`;if((done+failed)%12===0)renderList();console.log('DESTINAZIONI NON LOCALIZZATE:', missingPlaces);await new Promise(r=>setTimeout(r,1100))}renderList();document.getElementById('status').textContent=`Mappa pronta · ${done} posizioni individuate${failed?` · ${failed} da verificare`:''}`;if(markers.length){let group=L.featureGroup(markers);map.fitBounds(group.getBounds().pad(.08),{maxZoom:4})}})();
+}document.getElementById('status').textContent=`Localizzazione destinazioni: ${done+failed}/${places.length} · individuate ${done}`;if((done+failed)%12===0)renderList();console.log('DESTINAZIONI NON LOCALIZZATE:', missingPlaces);await new Promise(r=>setTimeout(r,1100))}renderList();if (missingPlaces.length) {
+  const h = document.createElement('div');
+  h.textContent = 'DESTINAZIONI DA LOCALIZZARE (' + missingPlaces.length + ')';
+  h.style.fontWeight = 'bold';
+  h.style.padding = '12px';
+  document.getElementById('list').append(h);
+
+  missingPlaces.forEach(name => {
+    const d = document.createElement('div');
+    d.textContent = name;
+    d.style.padding = '8px 12px';
+    document.getElementById('list').append(d);
+  });
+}document.getElementById('status').textContent=`Mappa pronta · ${done} posizioni individuate${failed?` · ${failed} da verificare`:''}`;if(markers.length){let group=L.featureGroup(markers);map.fitBounds(group.getBounds().pad(.08),{maxZoom:4})}})();
 // Load the matching encyclopedia photo and short description when a pin is opened.
 map.on('popupopen',async e=>{let p=places.find(x=>x.marker===e.popup._source);if(!p||p.info||p.loading)return;p.loading=true;p.info=await wikiInfo(p);e.popup.setContent(popup(p))});
 </script></body></html>
