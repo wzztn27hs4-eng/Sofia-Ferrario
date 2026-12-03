@@ -1,15 +1,487 @@
 <!doctype html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Bucket List — Atlante personale</title><link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"><style>
-:root{--bg:#f4f1e9;--ink:#20251f;--muted:#77796f;--line:#dedbd1;--green:#365d4b;--orange:#c36b42}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Inter,system-ui,-apple-system,Segoe UI,sans-serif}.app{height:100dvh;display:grid;grid-template-columns:370px 1fr}.side{overflow:auto;padding:26px 22px;background:#faf9f5;border-right:1px solid var(--line);z-index:500}.eyebrow{text-transform:uppercase;letter-spacing:.16em;font-size:10px;color:var(--muted);font-weight:700}.head{font:500 34px/1.02 Georgia,serif;margin:10px 0}.sub{color:var(--muted);font-size:13px;margin:0 0 20px}.stats{display:flex;gap:8px;margin:18px 0}.stat{background:#f0eee6;border:1px solid var(--line);padding:10px 12px;border-radius:10px;flex:1}.stat b{display:block;font:25px Georgia}.stat span{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}.search{width:100%;border:1px solid var(--line);background:white;border-radius:9px;padding:12px 13px;font:inherit;outline:none}.filters{display:flex;gap:7px;margin:12px 0 18px}.chip{border:1px solid var(--line);background:transparent;padding:7px 11px;border-radius:30px;font:600 12px inherit;color:var(--muted);cursor:pointer}.chip.active{background:var(--ink);color:white;border-color:var(--ink)}.section{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin:18px 0 8px;font-weight:700}.place{display:flex;gap:11px;padding:10px 8px;border-bottom:1px solid #eeece5;cursor:pointer;border-radius:8px}.place:hover,.place.selected{background:#efeee7}.dot{width:9px;height:9px;border-radius:50%;margin-top:6px;flex:none}.place strong{display:block;font-size:13px;font-weight:650}.place small{color:var(--muted);font-size:11px}.count{margin-left:auto;color:#999;font-size:11px}.mapwrap{position:relative;min-width:0}#map{height:100%;width:100%;background:#e8e7df}.mapnote{position:absolute;z-index:400;top:16px;left:16px;background:#faf9f2eF;border:1px solid var(--line);border-radius:9px;padding:9px 12px;font-size:11px;color:#666;box-shadow:0 2px 12px #0000000c}.legend{position:absolute;bottom:20px;left:16px;z-index:400;background:#faf9f2ed;border:1px solid var(--line);padding:10px 12px;border-radius:9px;font-size:11px}.legend span{display:inline-flex;align-items:center;gap:6px;margin-right:12px}.legend i{width:8px;height:8px;border-radius:50%;display:inline-block}.leaflet-popup-content-wrapper{border-radius:12px}.leaflet-popup-content{margin:12px;width:230px!important}.popimg{width:100%;height:115px;object-fit:cover;border-radius:7px;background:#e8e5dc}.popname{font:20px Georgia;margin:9px 0 3px}.popmeta{font-size:10px;text-transform:uppercase;letter-spacing:.1em;color:#777}.popdesc{font-size:12px;color:#4f514b;margin:8px 0}.wiki{font-size:11px;color:var(--green);text-decoration:none;font-weight:700}.status{font-size:11px;color:var(--muted);margin:8px 0 0}.menu{display:none}.leaflet-control-attribution{font-size:9px!important}@media(max-width:760px){.app{grid-template-columns:1fr;grid-template-rows:43dvh 57dvh}.side{grid-row:2;padding:16px 16px 30px;border-right:0;border-top:1px solid var(--line)}.mapwrap{grid-row:1}.head{font-size:27px}.stats{margin:10px 0}.mapnote{top:9px;left:9px}.legend{bottom:8px;left:8px}}
-</style></head><body><div class="app"><aside class="side"><div class="eyebrow">Atlante personale · lista dei desideri</div><h1 class="head">The world<br>is waiting.</h1><p class="sub">Una mappa dei luoghi da scoprire, tra storia, paesaggi e meraviglie naturali.</p><div class="stats"><div class="stat"><b id="total">—</b><span>destinazioni</span></div><div class="stat"><b id="cult">—</b><span>culturali</span></div><div class="stat"><b id="nat">—</b><span>naturali</span></div></div><input id="search" class="search" placeholder="Cerca un luogo o un paese…"><div class="filters"><button class="chip active" data-filter="Tutti">Tutti</button><button class="chip" data-filter="Culturale">Culturali</button><button class="chip" data-filter="Naturale">Naturali</button></div><div class="status" id="status">Preparazione della mappa…</div><div id="list"></div></aside><main class="mapwrap"><div id="map"></div><div class="mapnote">Seleziona un luogo per aprire la scheda · trascina e zooma per esplorare</div><div class="legend"><span><i style="background:#bd704b"></i>Culturale</span><span><i style="background:#477b69"></i>Naturale</span></div></main></div><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script><script>
+:root{
+  --bg:#f5f5f2;
+  --panel:#ffffff;
+  --ink:#202a30;
+  --muted:#7d8588;
+  --line:#e6e8e6;
+  --green:#426b62;
+  --orange:#bd7956;
+  --soft:#f0f2ef;
+}
+
+*{box-sizing:border-box}
+
+body{
+  margin:0;
+  background:var(--bg);
+  color:var(--ink);
+  font:14px/1.5 Inter,system-ui,-apple-system,Segoe UI,sans-serif;
+}
+
+.app{
+  height:100dvh;
+  display:grid;
+  grid-template-columns:380px 1fr;
+}
+
+.side{
+  overflow:auto;
+  padding:30px 25px;
+  background:var(--panel);
+  border-right:1px solid var(--line);
+  z-index:500;
+}
+
+.eyebrow{
+  text-transform:uppercase;
+  letter-spacing:.19em;
+  font-size:9px;
+  color:var(--muted);
+  font-weight:700;
+}
+
+.head{
+  font:500 39px/1.02 Georgia,serif;
+  letter-spacing:-1.3px;
+  margin:17px 0 12px;
+}
+
+.sub{
+  color:var(--muted);
+  font-size:12px;
+  line-height:1.7;
+  margin:0 0 24px;
+  max-width:290px;
+}
+
+.stats{
+  display:flex;
+  gap:9px;
+  margin:22px 0;
+}
+
+.stat{
+  background:var(--soft);
+  border:1px solid var(--line);
+  padding:12px 10px;
+  border-radius:7px;
+  flex:1;
+}
+
+.stat b{
+  display:block;
+  font:26px Georgia,serif;
+  color:var(--ink);
+}
+
+.stat span{
+  font-size:9px;
+  color:var(--muted);
+  text-transform:uppercase;
+  letter-spacing:.09em;
+}
+
+.search{
+  width:100%;
+  border:1px solid var(--line);
+  background:#fafbf9;
+  border-radius:6px;
+  padding:13px;
+  font:inherit;
+  font-size:12px;
+  outline:none;
+  transition:border .2s;
+}
+
+.search:focus{
+  border-color:var(--green);
+}
+
+.filters{
+  display:flex;
+  gap:7px;
+  margin:13px 0 21px;
+}
+
+.chip{
+  border:1px solid var(--line);
+  background:white;
+  padding:8px 13px;
+  border-radius:4px;
+  font:600 11px inherit;
+  color:var(--muted);
+  cursor:pointer;
+  transition:.2s;
+}
+
+.chip:hover{
+  border-color:var(--green);
+  color:var(--green);
+}
+
+.chip.active{
+  background:var(--ink);
+  color:white;
+  border-color:var(--ink);
+}
+
+.section{
+  font-size:9px;
+  letter-spacing:.17em;
+  text-transform:uppercase;
+  color:var(--muted);
+  margin:22px 0 9px;
+  font-weight:700;
+}
+
+.place{
+  display:flex;
+  gap:12px;
+  padding:12px 9px;
+  border-bottom:1px solid #f0f1ee;
+  cursor:pointer;
+  border-radius:4px;
+  transition:background .2s;
+}
+
+.place:hover,
+.place.selected{
+  background:#f3f5f2;
+}
+
+.dot{
+  width:8px;
+  height:8px;
+  border-radius:50%;
+  margin-top:6px;
+  flex:none;
+}
+
+.place strong{
+  display:block;
+  font-size:12px;
+  font-weight:650;
+}
+
+.place small{
+  color:var(--muted);
+  font-size:10px;
+}
+
+.count{
+  margin-left:auto;
+  color:#a0a5a3;
+  font-size:10px;
+}
+
+.mapwrap{
+  position:relative;
+  min-width:0;
+}
+
+#map{
+  height:100%;
+  width:100%;
+  background:#e9ece8;
+}
+
+.mapnote{
+  position:absolute;
+  z-index:400;
+  top:20px;
+  left:20px;
+  background:#ffffffed;
+  border:1px solid var(--line);
+  border-radius:5px;
+  padding:11px 15px;
+  font-size:10px;
+  color:#626d70;
+  box-shadow:0 3px 15px #0000000a;
+}
+
+.legend{
+  position:absolute;
+  bottom:22px;
+  left:20px;
+  z-index:400;
+  background:#ffffffed;
+  border:1px solid var(--line);
+  padding:12px 15px;
+  border-radius:5px;
+  font-size:10px;
+  color:#626d70;
+  box-shadow:0 3px 15px #0000000a;
+}
+
+.legend span{
+  display:inline-flex;
+  align-items:center;
+  gap:7px;
+  margin-right:12px;
+}
+
+.legend i{
+  width:8px;
+  height:8px;
+  border-radius:50%;
+  display:inline-block;
+}
+
+.leaflet-popup-content-wrapper{
+  border-radius:7px;
+  box-shadow:0 5px 25px #00000018;
+}
+
+.leaflet-popup-content{
+  margin:13px;
+  width:230px!important;
+}
+
+.popimg{
+  width:100%;
+  height:125px;
+  object-fit:cover;
+  border-radius:4px;
+  background:#e8ebe7;
+}
+
+.popname{
+  font:21px Georgia,serif;
+  margin:11px 0 4px;
+  color:var(--ink);
+}
+
+.popmeta{
+  font-size:9px;
+  text-transform:uppercase;
+  letter-spacing:.12em;
+  color:var(--muted);
+}
+
+.popdesc{
+  font-size:11px;
+  line-height:1.6;
+  color:#596367;
+  margin:9px 0;
+}
+
+.wiki{
+  font-size:10px;
+  color:var(--green);
+  text-decoration:none;
+  font-weight:700;
+}
+
+.status{
+  font-size:10px;
+  color:var(--muted);
+  margin:9px 0 0;
+}
+
+.menu{
+  display:none;
+}
+
+.leaflet-control-attribution{
+  font-size:9px!important;
+}
+
+@media(max-width:760px){
+  .app{
+    grid-template-columns:1fr;
+    grid-template-rows:43dvh 57dvh;
+  }
+
+  .side{
+    grid-row:2;
+    padding:17px 17px 30px;
+    border-right:0;
+    border-top:1px solid var(--line);
+  }
+
+  .mapwrap{
+    grid-row:1;
+  }
+
+  .head{
+    font-size:29px;
+  }
+
+  .stats{
+    margin:12px 0;
+  }
+
+  .mapnote{
+    top:9px;
+    left:9px;
+    padding:9px 11px;
+  }
+
+  .legend{
+    bottom:9px;
+    left:9px;
+    padding:9px 11px;
+  }
+}
+.mapstyle{
+  position:absolute;
+  z-index:450;
+  top:20px;
+  right:20px;
+}
+
+.mapstyle select{
+  appearance:none;
+  background:#ffffffed;
+  border:1px solid #e6e8e6;
+  border-radius:5px;
+  padding:11px 32px 11px 13px;
+  font:11px Inter,system-ui,sans-serif;
+  color:#202a30;
+  cursor:pointer;
+  box-shadow:0 3px 15px #0000000a;
+}
+
+@media(max-width:760px){
+  .mapstyle{
+    top:9px;
+    right:9px;
+  }
+}</style></head><body><div class="app"><aside class="side"><div class="eyebrow">Atlante personale · lista dei desideri</div><h1 class="head">The world<br>is waiting.</h1><p class="sub">Una mappa dei luoghi da scoprire, tra storia, paesaggi e meraviglie naturali.</p><div class="stats"><div class="stat"><b id="total">—</b><span>destinazioni</span></div><div class="stat"><b id="cult">—</b><span>culturali</span></div><div class="stat"><b id="nat">—</b><span>naturali</span></div></div><input id="search" class="search" placeholder="Cerca un luogo o un paese…"><div class="filters"><button class="chip active" data-filter="Tutti">Tutti</button><button class="chip" data-filter="Culturale">Culturali</button><button class="chip" data-filter="Naturale">Naturali</button></div><div class="status" id="status">Preparazione della mappa…</div><div id="list"></div></aside><main class="mapwrap"><div id="map"></div><div class="mapstyle">
+  <select id="mapStyle" aria-label="Stile della mappa">
+    <option value="voyager">Voyager</option>
+    <option value="classic">Classica</option>
+    <option value="light">Minimal</option>
+    <option value="dark">Scura</option>
+    <option value="satellite">Satellite</option>
+  </select>
+</div><div class="mapnote">Seleziona un luogo per aprire la scheda · trascina e zooma per esplorare</div><div class="legend"><span><i style="background:#bd704b"></i>Culturale</span><span><i style="background:#477b69"></i>Naturale</span></div></main></div><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script><script>
 const places=[{"name": "Chefchaouen", "country": "Morocco", "category": "Culturale"}, {"name": "Fez", "country": "Morocco", "category": "Culturale"}, {"name": "Marrakech", "country": "Morocco", "category": "Culturale"}, {"name": "Timbuktu", "country": "Mali", "category": "Culturale"}, {"name": "Agadez", "country": "Niger", "category": "Culturale"}, {"name": "Cape Town", "country": "South Africa", "category": "Culturale"}, {"name": "Rive del Nilo", "country": "Egypt", "category": "Culturale"}, {"name": "Abune Yemata Guh", "country": "Ethiopia", "category": "Culturale"}, {"name": "Leptis Magna", "country": "Libya", "category": "Culturale"}, {"name": "Sabratha", "country": "Libya", "category": "Culturale"}, {"name": "Nalut", "country": "Libya", "category": "Culturale"}, {"name": "Qasr al-Haj", "country": "Libya", "category": "Culturale"}, {"name": "Tatooine (Matmata)", "country": "Tunisia", "category": "Culturale"}, {"name": "Timgad", "country": "Algeria", "category": "Culturale"}, {"name": "Ksar Draa", "country": "Algeria", "category": "Culturale"}, {"name": "Chichen Itza", "country": "Mexico", "category": "Culturale"}, {"name": "Tikal", "country": "Guatemala", "category": "Culturale"}, {"name": "Tazumal", "country": "El Salvador", "category": "Culturale"}, {"name": "L'Avana", "country": "Cuba", "category": "Culturale"}, {"name": "El Islote", "country": "Colombia", "category": "Culturale"}, {"name": "Machu Picchu", "country": "Peru", "category": "Culturale"}, {"name": "Cueva de las Manos", "country": "Argentina", "category": "Culturale"}, {"name": "Rio de Janeiro", "country": "Brazil", "category": "Culturale"}, {"name": "Istanbul", "country": "Turkey", "category": "Culturale"}, {"name": "Efeso", "country": "Turkey", "category": "Culturale"}, {"name": "Città della Ionia", "country": "Turkey", "category": "Culturale"}, {"name": "Sagalassos", "country": "Turkey", "category": "Culturale"}, {"name": "Catalhoyuk", "country": "Turkey", "category": "Culturale"}, {"name": "Baalbek", "country": "Lebanon", "category": "Culturale"}, {"name": "Tiro", "country": "Lebanon", "category": "Culturale"}, {"name": "Sidone", "country": "Lebanon", "category": "Culturale"}, {"name": "Palmyra", "country": "Syria", "category": "Culturale"}, {"name": "Damasco", "country": "Syria", "category": "Culturale"}, {"name": "Spianata delle Moschee", "country": "Jerusalem, Palestine", "category": "Culturale"}, {"name": "Petra", "country": "Jordan", "category": "Culturale"}, {"name": "Sana'a", "country": "Yemen", "category": "Culturale"}, {"name": "Shibam", "country": "Yemen", "category": "Culturale"}, {"name": "Palazzo di Buqshan", "country": "Yemen", "category": "Culturale"}, {"name": "Hegra (Madain Salih)", "country": "Saudi Arabia", "category": "Culturale"}, {"name": "Ziqqurat di Ur", "country": "Iraq", "category": "Culturale"}, {"name": "Baghdad", "country": "Iraq", "category": "Culturale"}, {"name": "Taq Kasra", "country": "Iraq", "category": "Culturale"}, {"name": "Minareto di Samarra", "country": "Iraq", "category": "Culturale"}, {"name": "Cittadella di Aleppo", "country": "Syria", "category": "Culturale"}, {"name": "La madre patria chiama", "country": "Volgograd, Russia", "category": "Culturale"}, {"name": "Isfahan", "country": "Iran", "category": "Culturale"}, {"name": "Shiraz", "country": "Iran", "category": "Culturale"}, {"name": "Persepoli", "country": "Iran", "category": "Culturale"}, {"name": "Naqsh-e Rostam", "country": "Iran", "category": "Culturale"}, {"name": "Taq-e Bostan", "country": "Iran", "category": "Culturale"}, {"name": "Yazd", "country": "Iran", "category": "Culturale"}, {"name": "Buddha di Bamyan", "country": "Afghanistan", "category": "Culturale"}, {"name": "Minareto di Jam", "country": "Afghanistan", "category": "Culturale"}, {"name": "Cittadella di Herat", "country": "Afghanistan", "category": "Culturale"}, {"name": "Samarcanda", "country": "Uzbekistan", "category": "Culturale"}, {"name": "Khiva", "country": "Uzbekistan", "category": "Culturale"}, {"name": "Dunhuang", "country": "China", "category": "Culturale"}, {"name": "Grande Muraglia cinese", "country": "China", "category": "Culturale"}, {"name": "Grotte di Yungang", "country": "China", "category": "Culturale"}, {"name": "Uch Sharif", "country": "Pakistan", "category": "Culturale"}, {"name": "Taj Mahal", "country": "India", "category": "Culturale"}, {"name": "Tempio Kailasa", "country": "Ellora, India", "category": "Culturale"}, {"name": "Jaisalmer", "country": "India", "category": "Culturale"}, {"name": "Angkor Wat", "country": "Cambodia", "category": "Culturale"}, {"name": "Tokyo", "country": "Japan", "category": "Culturale"}, {"name": "Kyoto", "country": "Japan", "category": "Culturale"}, {"name": "Osaka", "country": "Japan", "category": "Culturale"}, {"name": "Andalusia", "country": "Spain", "category": "Culturale"}, {"name": "Santiago de Compostela", "country": "Spain", "category": "Culturale"}, {"name": "Sainte-Chapelle", "country": "Paris, France", "category": "Culturale"}, {"name": "Mont-Saint-Michel", "country": "France", "category": "Culturale"}, {"name": "Stonehenge", "country": "England, United Kingdom", "category": "Culturale"}, {"name": "Rothenburg ob der Tauber", "country": "Germany", "category": "Culturale"}, {"name": "Meteora", "country": "Greece", "category": "Culturale"}, {"name": "Civiltà greche e minoiche (Creta)", "country": "Greece", "category": "Culturale"}, {"name": "San Pietroburgo", "country": "Russia", "category": "Culturale"}, {"name": "Iron Train (Zouérat–Nouadhibou)", "country": "Mauritania", "category": "Naturale"}, {"name": "Terjit", "country": "Mauritania", "category": "Naturale"}, {"name": "Guelta d'Archei", "country": "Chad", "category": "Naturale"}, {"name": "Pungo Andongo", "country": "Angola", "category": "Naturale"}, {"name": "Deserto del Namib", "country": "Namibia", "category": "Naturale"}, {"name": "Battery Beach", "country": "São Tomé and Príncipe", "category": "Naturale"}, {"name": "Garden Route", "country": "South Africa", "category": "Naturale"}, {"name": "Blyde River Canyon", "country": "South Africa", "category": "Naturale"}, {"name": "Cascate Vittoria", "country": "Zambia / Zimbabwe", "category": "Naturale"}, {"name": "Delta dell'Okavango", "country": "Botswana", "category": "Naturale"}, {"name": "Arcipelago di Bazaruto", "country": "Mozambique", "category": "Naturale"}, {"name": "Arcipelago delle Quirimbas", "country": "Mozambique", "category": "Naturale"}, {"name": "Avenue of the Baobabs", "country": "Madagascar", "category": "Naturale"}, {"name": "Tsarabanjina", "country": "Madagascar", "category": "Naturale"}, {"name": "Tsingy de Bemaraha National Park", "country": "Madagascar", "category": "Naturale"}, {"name": "Seychelles", "country": "Seychelles", "category": "Naturale"}, {"name": "Réunion", "country": "France", "category": "Naturale"}, {"name": "Kilimanjaro", "country": "Tanzania", "category": "Naturale"}, {"name": "Serengeti", "country": "Tanzania", "category": "Naturale"}, {"name": "Bwindi Impenetrable Forest", "country": "Uganda", "category": "Naturale"}, {"name": "Lac Assal / Goubet", "country": "Djibouti", "category": "Naturale"}, {"name": "Dancalia (Depressione della Dancalia)", "country": "Ethiopia / Eritrea", "category": "Naturale"}, {"name": "Arcipelago Dahlak", "country": "Eritrea", "category": "Naturale"}, {"name": "Lago Umm al-Ma", "country": "Libya", "category": "Naturale"}, {"name": "Tassili n'Ajjer", "country": "Algeria", "category": "Naturale"}, {"name": "Cascate del Niagara", "country": "Canada", "category": "Naturale"}, {"name": "Jasper National Park", "country": "Canada", "category": "Naturale"}, {"name": "Banff National Park", "country": "Canada", "category": "Naturale"}, {"name": "Isole Diomede", "country": "Alaska, United States", "category": "Naturale"}, {"name": "Isole Aleutine", "country": "Alaska, United States", "category": "Naturale"}, {"name": "Kenai Fjords National Park", "country": "Alaska, United States", "category": "Naturale"}, {"name": "Yosemite National Park", "country": "California, United States", "category": "Naturale"}, {"name": "Yellowstone National Park", "country": "United States", "category": "Naturale"}, {"name": "Havasu Falls", "country": "Arizona, United States", "category": "Naturale"}, {"name": "Grand Canyon", "country": "Arizona, United States", "category": "Naturale"}, {"name": "Antelope Canyon", "country": "Arizona, United States", "category": "Naturale"}, {"name": "White Sands National Park", "country": "New Mexico, United States", "category": "Naturale"}, {"name": "Oregon", "country": "United States", "category": "Naturale"}, {"name": "Hawaii", "country": "United States", "category": "Naturale"}, {"name": "Cenote Ik Kil", "country": "Yucatan, Mexico", "category": "Naturale"}, {"name": "Great Blue Hole", "country": "Belize", "category": "Naturale"}, {"name": "San Blas Islands", "country": "Panama", "category": "Naturale"}, {"name": "Trunk Bay", "country": "Saint John, US Virgin Islands", "category": "Naturale"}, {"name": "Saint Lucia", "country": "Saint Lucia", "category": "Naturale"}, {"name": "Valle del Cocora", "country": "Colombia", "category": "Naturale"}, {"name": "Caño Cristales", "country": "Colombia", "category": "Naturale"}, {"name": "Foresta nebulosa dell'Ecuador", "country": "Ecuador", "category": "Naturale"}, {"name": "Isole Galápagos", "country": "Ecuador", "category": "Naturale"}, {"name": "Rainbow Mountain (Vinicunca)", "country": "Peru", "category": "Naturale"}, {"name": "Salar de Uyuni", "country": "Bolivia", "category": "Naturale"}, {"name": "Valle delle Anime", "country": "La Paz, Bolivia", "category": "Naturale"}, {"name": "Deserto di Atacama", "country": "Chile", "category": "Naturale"}, {"name": "Marble Caves", "country": "Chile", "category": "Naturale"}, {"name": "Monte Fitz Roy", "country": "Argentina / Chile", "category": "Naturale"}, {"name": "Ghiacciaio Perito Moreno", "country": "Argentina", "category": "Naturale"}, {"name": "Torres del Paine", "country": "Chile", "category": "Naturale"}, {"name": "Cascate di Iguazú", "country": "Argentina / Brazil", "category": "Naturale"}, {"name": "Pantanal", "country": "Brazil", "category": "Naturale"}, {"name": "Amazzonia", "country": "Brazil", "category": "Naturale"}, {"name": "Lençóis Maranhenses", "country": "Brazil", "category": "Naturale"}, {"name": "Fernando de Noronha", "country": "Brazil", "category": "Naturale"}, {"name": "Cachoeirão por Cima (Vale do Pati)", "country": "Brazil", "category": "Naturale"}, {"name": "Angel Falls", "country": "Venezuela", "category": "Naturale"}, {"name": "Monte Roraima", "country": "Venezuela / Guyana / Brazil", "category": "Naturale"}, {"name": "Sarisariñama Sinkholes", "country": "Venezuela", "category": "Naturale"}, {"name": "South Georgia", "country": "South Georgia and the South Sandwich Islands", "category": "Naturale"}, {"name": "Antartide", "country": "Antarctica", "category": "Naturale"}, {"name": "Cappadocia", "country": "Turkey", "category": "Naturale"}, {"name": "AlUla", "country": "Saudi Arabia", "category": "Naturale"}, {"name": "Isole Farasan", "country": "Saudi Arabia", "category": "Naturale"}, {"name": "Socotra", "country": "Yemen", "category": "Naturale"}, {"name": "Salalah", "country": "Oman", "category": "Naturale"}, {"name": "Gora Bokty", "country": "Kazakhstan", "category": "Naturale"}, {"name": "Monti Altaj", "country": "Russia", "category": "Naturale"}, {"name": "Lago Bajkal", "country": "Russia", "category": "Naturale"}, {"name": "Kamchatka", "country": "Russia", "category": "Naturale"}, {"name": "Isole Curili", "country": "Russia", "category": "Naturale"}, {"name": "Regione di Vladivostok", "country": "Russia", "category": "Naturale"}, {"name": "Lago Kel-Suu", "country": "Kyrgyzstan", "category": "Naturale"}, {"name": "Valle del Chitral", "country": "Pakistan / Afghanistan", "category": "Naturale"}, {"name": "Corridoio del Wakhan", "country": "Afghanistan", "category": "Naturale"}, {"name": "Passu Cones", "country": "Pakistan", "category": "Naturale"}, {"name": "K2", "country": "Pakistan / China", "category": "Naturale"}, {"name": "Deserto del Katpana", "country": "Pakistan", "category": "Naturale"}, {"name": "Bandhavgarh National Park", "country": "India", "category": "Naturale"}, {"name": "Sundarbans National Park", "country": "India / Bangladesh", "category": "Naturale"}, {"name": "Western Ghats", "country": "India", "category": "Naturale"}, {"name": "Everest", "country": "Nepal / China", "category": "Naturale"}, {"name": "Tibet", "country": "China", "category": "Naturale"}, {"name": "Yangshuo", "country": "China", "category": "Naturale"}, {"name": "Zhangjiajie", "country": "China", "category": "Naturale"}, {"name": "Deserto del Gobi", "country": "Mongolia / China", "category": "Naturale"}, {"name": "Hokkaido", "country": "Japan", "category": "Naturale"}, {"name": "Ha Long Bay", "country": "Vietnam", "category": "Naturale"}, {"name": "Isole Phi Phi", "country": "Thailand", "category": "Naturale"}, {"name": "Isole Nicobare e Andamane", "country": "India", "category": "Naturale"}, {"name": "Puerto Princesa Underground River", "country": "Palawan, Philippines", "category": "Naturale"}, {"name": "Gunung Mulu National Park", "country": "Malaysia", "category": "Naturale"}, {"name": "Tumpak Sewu", "country": "Indonesia", "category": "Naturale"}, {"name": "Monte Bromo", "country": "Indonesia", "category": "Naturale"}, {"name": "Parco Nazionale di Komodo", "country": "Indonesia", "category": "Naturale"}, {"name": "Raja Ampat", "country": "Indonesia", "category": "Naturale"}, {"name": "Grotte di Benagil", "country": "Portugal", "category": "Naturale"}, {"name": "Cliffs of Moher", "country": "Ireland", "category": "Naturale"}, {"name": "Giant's Causeway", "country": "Northern Ireland, United Kingdom", "category": "Naturale"}, {"name": "Isole Faroe", "country": "Faroe Islands", "category": "Naturale"}, {"name": "Islanda", "country": "Iceland", "category": "Naturale"}, {"name": "Groenlandia", "country": "Greenland", "category": "Naturale"}, {"name": "Svalbard e Jan Mayen", "country": "Norway", "category": "Naturale"}, {"name": "Isole Lofoten", "country": "Norway", "category": "Naturale"}, {"name": "Stetind", "country": "Norway", "category": "Naturale"}, {"name": "Preikestolen", "country": "Norway", "category": "Naturale"}, {"name": "Lapponia", "country": "Norway / Sweden / Finland", "category": "Naturale"}, {"name": "Dolomiti", "country": "Italy", "category": "Naturale"}, {"name": "Laghi di Plitvice", "country": "Croatia", "category": "Naturale"}, {"name": "Cascate di Kravice", "country": "Bosnia and Herzegovina", "category": "Naturale"}, {"name": "Isole Greche", "country": "Greece", "category": "Naturale"}, {"name": "Deserto dei Pinnacoli", "country": "Western Australia, Australia", "category": "Naturale"}, {"name": "Uluru", "country": "Northern Territory, Australia", "category": "Naturale"}, {"name": "Whitehaven Beach", "country": "Queensland, Australia", "category": "Naturale"}, {"name": "Grande Barriera Corallina", "country": "Queensland, Australia", "category": "Naturale"}, {"name": "Glowworm Caves (Waitomo)", "country": "New Zealand", "category": "Naturale"}, {"name": "Milford Sound", "country": "New Zealand", "category": "Naturale"}, {"name": "Isola dei Pini", "country": "New Caledonia", "category": "Naturale"}, {"name": "Tahiti", "country": "French Polynesia", "category": "Naturale"}];
-const map=L.map('map',{scrollWheelZoom:true}).setView([22,15],2);L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(map);
+const map=L.map('map',{scrollWheelZoom:true}).setView([22,15],2);
+
+const mapStyles={
+  voyager:{
+    url:'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',
+    attribution:'&copy; OpenStreetMap &copy; CARTO'
+  },
+  classic:{
+    url:'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+    attribution:'&copy; OpenStreetMap'
+  },
+  light:{
+    url:'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',
+    attribution:'&copy; OpenStreetMap &copy; CARTO'
+  },
+  dark:{
+    url:'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',
+    attribution:'&copy; OpenStreetMap &copy; CARTO'
+  },
+  satellite:{
+    url:'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+    attribution:'Tiles &copy; Esri'
+  }
+};
+
+let currentTiles;
+
+function changeMapStyle(style){
+  if(currentTiles) map.removeLayer(currentTiles);
+
+  const selected=mapStyles[style]||mapStyles.voyager;
+
+  currentTiles=L.tileLayer(selected.url,{
+    maxZoom:19,
+    attribution:selected.attribution
+  }).addTo(map);
+}
+
+changeMapStyle('voyager');
+
+document.getElementById('mapStyle').addEventListener('change',function(){
+  changeMapStyle(this.value);
+});
 const colors={Culturale:'#bd704b',Naturale:'#477b69'};let markers=[],filter='Tutti',query='';
 let missingPlaces=[];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function icon(cat){return L.divIcon({className:'',html:`<div style="width:13px;height:13px;border:2px solid white;border-radius:50%;background:${colors[cat]};box-shadow:0 1px 5px #0008"></div>`,iconSize:[13,13],iconAnchor:[6,6]})}
 function wikiTitle(name){return name.replaceAll(' ','_')}
 async function wikiInfo(p){let title=wikiTitle(p.name);try{let r=await fetch('https://it.wikipedia.org/api/rest_v1/page/summary/'+encodeURIComponent(title));if(!r.ok)throw 0;let j=await r.json();if(j.type==='disambiguation')throw 0;return {img:j.thumbnail?.source||j.originalimage?.source||'',desc:j.extract||'',url:j.content_urls?.desktop?.page||''}}catch(e){try{let r=await fetch('https://en.wikipedia.org/api/rest_v1/page/summary/'+encodeURIComponent(title));let j=await r.json();return {img:j.thumbnail?.source||'',desc:j.extract||'',url:j.content_urls?.desktop?.page||''}}catch(e){return {img:'',desc:'Scheda informativa non ancora disponibile. La posizione è indicativa per le destinazioni geograficamente estese.',url:''}}}}
-function popup(p){return `<div><img class="popimg" src="${p.info?.img||''}" onerror="this.style.display='none'" alt=""><div class="popname">${esc(p.name)}</div><div class="popmeta">${esc(p.category)} · ${esc(p.country)}</div><div class="popdesc">${esc(p.info?.desc||'Caricamento delle informazioni…')}</div>${p.info?.url?`<a class="wiki" target="_blank" rel="noopener" href="${p.info.url}">Approfondisci ↗</a>`:''}</div>`}
+function countryFlags(country){
+  const codes={
+    "Italy":"IT","Italia":"IT",
+    "France":"FR","Francia":"FR",
+    "Spain":"ES","Spagna":"ES",
+    "Portugal":"PT","Portogallo":"PT",
+    "Germany":"DE","Germania":"DE",
+    "United Kingdom":"GB","UK":"GB",
+    "Ireland":"IE","Irlanda":"IE",
+    "Greece":"GR","Grecia":"GR",
+    "Turkey":"TR","Türkiye":"TR","Turchia":"TR",
+    "Morocco":"MA","Marocco":"MA",
+    "Algeria":"DZ","Tunisia":"TN","Egypt":"EG","Egitto":"EG",
+    "Libya":"LY","Mauritania":"MR","Mali":"ML",
+    "Senegal":"SN","Ghana":"GH","Nigeria":"NG",
+    "Ethiopia":"ET","Kenya":"KE","Tanzania":"TZ",
+    "Uganda":"UG","Rwanda":"RW","South Africa":"ZA",
+    "Sudafrica":"ZA","Mozambique":"MZ","Zambia":"ZM",
+    "Zimbabwe":"ZW","Botswana":"BW","Namibia":"NA",
+    "Madagascar":"MG","Angola":"AO",
+    "United States":"US","USA":"US","Stati Uniti":"US",
+    "Canada":"CA","Mexico":"MX","Messico":"MX",
+    "Brazil":"BR","Brasile":"BR","Argentina":"AR",
+    "Chile":"CL","Peru":"PE","Colombia":"CO",
+    "Japan":"JP","Giappone":"JP","China":"CN","Cina":"CN",
+    "India":"IN","Thailand":"TH","Vietnam":"VN",
+    "Cambodia":"KH","Laos":"LA","Myanmar":"MM",
+    "Indonesia":"ID","Malaysia":"MY","Singapore":"SG",
+    "Philippines":"PH","Australia":"AU",
+    "New Zealand":"NZ","Russia":"RU","Russia Federation":"RU",
+    "Georgia":"GE","Armenia":"AM","Azerbaijan":"AZ",
+    "Kazakhstan":"KZ","Uzbekistan":"UZ",
+    "Iran":"IR","Iraq":"IQ","Syria":"SY",
+    "Jordan":"JO","Palestine":"PS","Israel":"IL",
+    "Lebanon":"LB","Saudi Arabia":"SA",
+    "United Arab Emirates":"AE","Oman":"OM",
+    "Yemen":"YE","Iceland":"IS","Norway":"NO",
+    "Sweden":"SE","Finland":"FI","Denmark":"DK",
+    "Poland":"PL","Czech Republic":"CZ",
+    "Austria":"AT","Switzerland":"CH",
+    "Netherlands":"NL","Belgium":"BE",
+    "Croatia":"HR","Serbia":"RS","Bosnia and Herzegovina":"BA",
+    "Montenegro":"ME","Albania":"AL","Romania":"RO",
+    "Bulgaria":"BG","Ukraine":"UA","Hungary":"HU",
+    "Slovakia":"SK","Slovenia":"SI","Estonia":"EE",
+    "Latvia":"LV","Lithuania":"LT","Cyprus":"CY",
+    "Malta":"MT","Cuba":"CU","Jamaica":"JM",
+    "Costa Rica":"CR","Panama":"PA","Ecuador":"EC",
+    "Bolivia":"BO","Uruguay":"UY","Paraguay":"PY"
+  };
+
+  function flag(code){
+    return String.fromCodePoint(
+      ...code.toUpperCase().split("").map(c=>127397+c.charCodeAt(0))
+    );
+  }
+
+  return String(country).split("/").map(part=>{
+    let name=part.trim();
+    if(!codes[name]){
+      const pieces=name.split(",");
+      name=pieces[pieces.length-1].trim();
+    }
+    return codes[name]?flag(codes[name]):"";
+  }).filter(Boolean).join(" ");
+function popup(p){
+  const flags=countryFlags(p.country);
+  return `<div>
+    <img class="popimg" src="${p.info?.img||''}" onerror="this.style.display='none'" alt="">
+    <div class="popname">${esc(p.name)}</div>
+    <div class="popmeta">${flags?flags+' · ':''}${esc(p.category)} · ${esc(p.country)}</div>
+    <div class="popdesc">${esc(p.info?.desc||'Caricamento delle informazioni…')}</div>
+    ${p.info?.url?`<a class="wiki" target="_blank" rel="noopener" href="${p.info.url}">Approfondisci ↗</a>`:''}
+  </div>`;
+}
 function visible(p){return (filter==='Tutti'||p.category===filter)&&(`${p.name} ${p.country}`.toLowerCase().includes(query))}
 function renderList(){let list=document.getElementById('list');list.innerHTML='';let shown=places.filter(visible);for(let cat of ['Culturale','Naturale']){let arr=shown.filter(p=>p.category===cat);if(!arr.length)continue;let h=document.createElement('div');h.className='section';h.textContent=cat==='Culturale'?'Patrimonio culturale':'Natura e paesaggi';list.append(h);arr.forEach(p=>{let d=document.createElement('div');d.className='place'+(p.selected?' selected':'');d.innerHTML=`<i class="dot" style="background:${colors[cat]}"></i><div><strong>${esc(p.name)}</strong><small>${esc(p.country)}</small></div>`;d.onclick=()=>{if(p.marker){map.flyTo(p.marker.getLatLng(),Math.max(map.getZoom(),7),{duration:.7});p.marker.openPopup()}else document.getElementById('status').textContent='Posizione in corso di individuazione…'};list.append(d)})}document.getElementById('status').textContent=`${shown.length} destinazioni mostrate · ${places.filter(p=>p.lat).length} posizioni individuate`}
 function update(){markers.forEach(m=>map.removeLayer(m));markers=[];places.forEach(p=>{if(!p.lat||!visible(p))return;let m=L.marker([p.lat,p.lon],{icon:icon(p.category)}).addTo(map);p.marker=m;m.bindPopup(()=>popup(p),{maxWidth:250});markers.push(m)});renderList()}
