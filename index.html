@@ -760,7 +760,10 @@ Subito sotto il blocco HTML che hai appena incollato, ma sempre prima di </body>
 </style>
 <script>
 const photoChoices = {};
-function openPhotoManager(){
+function openPhotoManager(){function openPhotoManager(){
+  alert('Il selettore funziona');
+
+  const panel=document.getElementById('photoManager');
   const panel=document.getElementById('photoManager');
   const select=document.getElementById('photoPlace');
   panel.style.display='block';
