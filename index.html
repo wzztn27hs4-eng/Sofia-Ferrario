@@ -362,24 +362,29 @@ const map=L.map('map',{scrollWheelZoom:true}).setView([22,15],2);
 
 const mapStyles={
   voyager:{
-    url:'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',
-    attribution:'&copy; OpenStreetMap &copy; CARTO'
+    url:'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+    attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+    filter:''
   },
   classic:{
-    url:'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
-    attribution:'&copy; OpenStreetMap'
+    url:'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+    attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+    filter:''
   },
   light:{
-    url:'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',
-    attribution:'&copy; OpenStreetMap &copy; CARTO'
+    url:'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+    attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+    filter:'grayscale(1) brightness(1.08) contrast(.9)'
   },
   dark:{
-    url:'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',
-    attribution:'&copy; OpenStreetMap &copy; CARTO'
+    url:'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+    attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+    filter:'grayscale(1) invert(1) hue-rotate(180deg) brightness(.85) contrast(1.05)'
   },
   satellite:{
     url:'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
-    attribution:'Tiles &copy; Esri'
+    attribution:'Tiles &copy; Esri',
+    filter:''
   }
 };
 
@@ -394,6 +399,8 @@ function changeMapStyle(style){
     maxZoom:19,
     attribution:selected.attribution
   }).addTo(map);
+
+  map.getPane('tilePane').style.filter=selected.filter;
 }
 
 changeMapStyle('voyager');
