@@ -108,7 +108,7 @@ async function geocode(p) {
   return false;
 
 }
-(async()=>{let done=0,failed=0;for(let p of places){let ok=await geocode(p);if(ok){done++;let m=L.marker([p.lat,p.lon],{icon:icon(p.category)}).addTo(map);p.marker=m;m.bindPopup(()=>popup(p),{maxWidth:250});markers.push(m)}else failed++;document.getElementById('status').textContent=`Localizzazione destinazioni: ${done+failed}/${places.length} · individuate ${done}`;if((done+failed)%12===0)renderList();await new Promise(r=>setTimeout(r,220))}renderList();document.getElementById('status').textContent=`Mappa pronta · ${done} posizioni individuate${failed?` · ${failed} da verificare`:''}`;if(markers.length){let group=L.featureGroup(markers);map.fitBounds(group.getBounds().pad(.08),{maxZoom:4})}})();
+(async()=>{let done=0,failed=0;for(let p of places){let ok=await geocode(p);if(ok){done++;let m=L.marker([p.lat,p.lon],{icon:icon(p.category)}).addTo(map);p.marker=m;m.bindPopup(()=>popup(p),{maxWidth:250});markers.push(m)}else failed++;document.getElementById('status').textContent=`Localizzazione destinazioni: ${done+failed}/${places.length} · individuate ${done}`;if((done+failed)%12===0)renderList();await new Promise(r=>setTimeout(r,1100))}renderList();document.getElementById('status').textContent=`Mappa pronta · ${done} posizioni individuate${failed?` · ${failed} da verificare`:''}`;if(markers.length){let group=L.featureGroup(markers);map.fitBounds(group.getBounds().pad(.08),{maxZoom:4})}})();
 // Load the matching encyclopedia photo and short description when a pin is opened.
 map.on('popupopen',async e=>{let p=places.find(x=>x.marker===e.popup._source);if(!p||p.info||p.loading)return;p.loading=true;p.info=await wikiInfo(p);e.popup.setContent(popup(p))});
 </script></body></html>
