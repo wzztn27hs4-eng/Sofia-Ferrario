@@ -472,7 +472,8 @@ function countryFlags(country){
     }
     return codes[name]?flag(codes[name]):"";
   }).filter(Boolean).join(" ");
-function popup(p){
+}
+  function popup(p){
   const flags=countryFlags(p.country);
   return `<div>
     <img class="popimg" src="${p.info?.img||''}" onerror="this.style.display='none'" alt="">
