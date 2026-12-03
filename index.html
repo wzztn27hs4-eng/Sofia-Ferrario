@@ -413,7 +413,60 @@ let missingPlaces=[];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function icon(cat){return L.divIcon({className:'',html:`<div style="width:13px;height:13px;border:2px solid white;border-radius:50%;background:${colors[cat]};box-shadow:0 1px 5px #0008"></div>`,iconSize:[13,13],iconAnchor:[6,6]})}
 function wikiTitle(name){return name.replaceAll(' ','_')}
-async function wikiInfo(p){let title=wikiTitle(p.name);try{let r=await fetch('https://it.wikipedia.org/api/rest_v1/page/summary/'+encodeURIComponent(title));if(!r.ok)throw 0;let j=await r.json();if(j.type==='disambiguation')throw 0;return {img:j.thumbnail?.source||j.originalimage?.source||'',desc:j.extract||'',url:j.content_urls?.desktop?.page||''}}catch(e){try{let r=await fetch('https://en.wikipedia.org/api/rest_v1/page/summary/'+encodeURIComponent(title));let j=await r.json();return {img:j.thumbnail?.source||'',desc:j.extract||'',url:j.content_urls?.desktop?.page||''}}catch(e){return {img:'',desc:'Scheda informativa non ancora disponibile. La posizione è indicativa per le destinazioni geograficamente estese.',url:''}}}}
+async function wikiInfo(p){
+  let title=wikiTitle(p.name);
+  let img='';
+  let desc='';
+  let url='';
+
+  try{
+    let q=encodeURIComponent(p.name+' '+p.country);
+    let r=await fetch(
+      'https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch='+q+'&gsrnamespace=6&gsrlimit=10&prop=imageinfo&iiprop=url&iiurlwidth=1200&format=json&origin=*'
+    );
+    let j=await r.json();
+
+    let pages=Object.values(j.query?.pages||{});
+    let image=pages.find(x=>
+      x.imageinfo?.[0]?.thumburl &&
+      /\.(jpg|jpeg|png|webp)/i.test(x.title)
+    );
+
+    if(image) img=image.imageinfo[0].thumburl;
+  }catch(e){}
+
+  try{
+    let r=await fetch(
+      'https://it.wikipedia.org/api/rest_v1/page/summary/'+encodeURIComponent(title)
+    );
+    if(!r.ok) throw 0;
+    let j=await r.json();
+    if(j.type==='disambiguation') throw 0;
+
+    desc=j.extract||'';
+    url=j.content_urls?.desktop?.page||'';
+    if(!img) img=j.thumbnail?.source||j.originalimage?.source||'';
+
+  }catch(e){
+    try{
+      let r=await fetch(
+        'https://en.wikipedia.org/api/rest_v1/page/summary/'+encodeURIComponent(title)
+      );
+      let j=await r.json();
+
+      desc=j.extract||'';
+      url=j.content_urls?.desktop?.page||'';
+      if(!img) img=j.thumbnail?.source||'';
+
+    }catch(e){}
+  }
+
+  return {
+    img,
+    desc:desc||'Scheda informativa non ancora disponibile.',
+    url
+  };
+}
 function countryFlags(country){
   const codes={
     "Italy":"IT","Italia":"IT",
