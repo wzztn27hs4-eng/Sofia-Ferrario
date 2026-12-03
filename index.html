@@ -16,8 +16,28 @@ function update(){markers.forEach(m=>map.removeLayer(m));markers=[];places.forEa
 document.getElementById('total').textContent=places.length;document.getElementById('cult').textContent=places.filter(p=>p.category==='Culturale').length;document.getElementById('nat').textContent=places.filter(p=>p.category==='Naturale').length;
 document.querySelectorAll('.chip').forEach(b=>b.onclick=()=>{filter=b.dataset.filter;document.querySelectorAll('.chip').forEach(x=>x.classList.toggle('active',x===b));update()});document.getElementById('search').oninput=e=>{query=e.target.value.toLowerCase().trim();update()};
 // Geocoding via Photon. Broad regions are deliberately placed at representative map locations.
-async function geocode(p) {
-
+const manualCoordinates = {
+  "Città della Ionia": [37.939, 27.341],
+  "Spianata delle Moschee": [31.7767, 35.2345],
+  "Palazzo di Buqshan": [15.1658, 48.4214],
+  "La madre patria chiama": [48.742, 44.537],
+  "Civiltà greche e minoiche (Creta)": [35.2401, 24.8093],
+  "Iron Train (Zouérat–Nouadhibou)": [21.825, -14.765],
+  "Cascate Vittoria": [-17.9243, 25.8572],
+  "Arcipelago delle Quirimbas": [-12.6861, 40.7167],
+  "Dancalia (Depressione della Dancalia)": [14.242, 40.2991],
+  "Foresta nebulosa dell'Ecuador": [0.051, -78.778],
+  "Cascate di Iguazú": [-25.6953, -54.4367],
+  "Valle del Chitral": [35.851, 71.7864],
+  "Deserto del Katpana": [35.297, 75.633],
+  "Deserto del Gobi": [42.5, 105.0],
+  "Grande Barriera Corallina": [-18.2871, 147.6992]
+};async function geocode(p) {
+if (manualCoordinates[p.name]) {
+  p.lat = manualCoordinates[p.name][0];
+  p.lon = manualCoordinates[p.name][1];
+  return true;
+}
   const key = 'bucket-geocode-v1:' + p.name + '|' + p.country;
 
   // Recupera le coordinate già salvate
