@@ -16,45 +16,97 @@ document.getElementById('total').textContent=places.length;document.getElementBy
 document.querySelectorAll('.chip').forEach(b=>b.onclick=()=>{filter=b.dataset.filter;document.querySelectorAll('.chip').forEach(x=>x.classList.toggle('active',x===b));update()});document.getElementById('search').oninput=e=>{query=e.target.value.toLowerCase().trim();update()};
 // Geocoding via Photon. Broad regions are deliberately placed at representative map locations.
 async function geocode(p) {
+
+  const key = 'bucket-geocode-v1:' + p.name + '|' + p.country;
+
+  // Recupera le coordinate già salvate
+
+  try {
+
+    const saved = localStorage.getItem(key);
+
+    if (saved) {
+
+      const coords = JSON.parse(saved);
+
+      p.lat = coords.lat;
+
+      p.lon = coords.lon;
+
+      return true;
+
+    }
+
+  } catch (e) {}
+
   const q = encodeURIComponent(p.name + ', ' + p.country);
 
   // Primo tentativo: Nominatim
+
   try {
+
     const url = 'https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&q=' + q;
+
     const r = await fetch(url);
 
     if (r.ok) {
+
       const results = await r.json();
 
       if (results.length > 0) {
+
         p.lat = Number(results[0].lat);
+
         p.lon = Number(results[0].lon);
+
+        localStorage.setItem(key, JSON.stringify({lat:p.lat,lon:p.lon}));
+
         return true;
+
       }
+
     }
+
   } catch (e) {
+
     console.log('Nominatim non disponibile:', e);
+
   }
 
   // Secondo tentativo: Photon
+
   try {
+
     const r = await fetch('https://photon.komoot.io/api/?q=' + q + '&limit=1');
 
     if (r.ok) {
+
       const j = await r.json();
+
       const f = j.features?.[0];
 
       if (f) {
+
         p.lon = f.geometry.coordinates[0];
+
         p.lat = f.geometry.coordinates[1];
+
+        localStorage.setItem(key, JSON.stringify({lat:p.lat,lon:p.lon}));
+
         return true;
+
       }
+
     }
+
   } catch (e) {
+
     console.log('Photon non disponibile:', e);
+
   }
 
   return false;
+
 }
 (async()=>{let done=0,failed=0;for(let p of places){let ok=await geocode(p);if(ok){done++;let m=L.marker([p.lat,p.lon],{icon:icon(p.category)}).addTo(map);p.marker=m;m.bindPopup(()=>popup(p),{maxWidth:250});markers.push(m)}else failed++;document.getElementById('status').textContent=`Localizzazione destinazioni: ${done+failed}/${places.length} · individuate ${done}`;if((done+failed)%12===0)renderList();await new Promise(r=>setTimeout(r,220))}renderList();document.getElementById('status').textContent=`Mappa pronta · ${done} posizioni individuate${failed?` · ${failed} da verificare`:''}`;if(markers.length){let group=L.featureGroup(markers);map.fitBounds(group.getBounds().pad(.08),{maxZoom:4})}})();
 // Load the matching encyclopedia photo and short description when a pin is opened.
